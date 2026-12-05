@@ -829,5 +829,33 @@
   });
 })();
     </script>
+  <style>
+    #pw-photo-btn{position:fixed;right:14px;bottom:14px;z-index:9998;background:#c9a227;color:#111;border:none;border-radius:999px;padding:12px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+    #pw-photo-overlay{position:fixed;inset:0;z-index:9999;background:rgba(10,10,12,.97);overflow-y:auto;display:none;padding:18px 14px 40px}
+    #pw-photo-overlay.open{display:block}
+    #pw-photo-overlay h2{color:#fff;font:700 20px system-ui,sans-serif;margin:6px 2px 2px}
+    #pw-photo-overlay .pw-sub{color:#bbb;font:400 13px system-ui,sans-serif;margin:0 2px 16px}
+    #pw-photo-overlay figure{margin:0 0 18px}
+    #pw-photo-overlay img{width:100%;height:auto;border-radius:10px;display:block}
+    #pw-photo-overlay figcaption{color:#eee;font:600 14px system-ui,sans-serif;margin-top:7px}
+    #pw-photo-close{position:sticky;top:0;float:right;background:#c9a227;color:#111;border:none;border-radius:999px;padding:9px 16px;font:700 14px system-ui,sans-serif;cursor:pointer;z-index:2}
+  </style>
+  <button id="pw-photo-btn" type="button">📸 Photoreal Preview</button>
+  <div id="pw-photo-overlay" role="dialog" aria-label="Photoreal preview">
+    <button id="pw-photo-close" type="button">✕ Close</button>
+    <h2>Photoreal Preview</h2>
+    <p class="pw-sub">AI visualization generated from this home's floor plan — a preview of the finished, staged home. Not photographs of the built house.</p>
+    <figure><img src="photoreal-exterior.webp" alt="Front exterior"><figcaption>Front Exterior</figcaption></figure>
+    <figure><img src="photoreal-family.webp" alt="Family Room"><figcaption>Family Room · 14' × 22'</figcaption></figure>
+    <figure><img src="photoreal-kitchen.webp" alt="Kitchen"><figcaption>Kitchen · 9' × 19' with island</figcaption></figure>
+    <figure><img src="photoreal-suite.webp" alt="Owner's Suite"><figcaption>Owner's Suite · 14' × 16' + Bath</figcaption></figure>
+  </div>
+  <script>
+    (function(){
+      var o=document.getElementById('pw-photo-overlay');
+      document.getElementById('pw-photo-btn').addEventListener('click',function(){o.classList.add('open');});
+      document.getElementById('pw-photo-close').addEventListener('click',function(){o.classList.remove('open');});
+    })();
+  </script>
   </body>
 </html>
