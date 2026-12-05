@@ -61,6 +61,18 @@
       }
       #modes button.active { background: #d9a441; color: #1c2419; }
       #modes button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      #roombar {
+        display: flex; flex-wrap: wrap; justify-content: center; padding: 4px; border-radius: 18px; gap: 4px;
+        max-width: calc(100vw - 24px);
+      }
+      #roombar button {
+        appearance: none; border: 0; cursor: pointer;
+        min-height: 36px; padding: 8px 13px; border-radius: 999px;
+        font: 600 13px/1 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        color: #cfd4c8; background: transparent; letter-spacing: 0.02em;
+      }
+      #roombar button:active { background: #d9a441; color: #1c2419; }
+      #roombar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
       #hint {
         font-size: 12px; color: #22301f; text-align: center;
         background: rgba(244,241,234,0.85); padding: 5px 12px; border-radius: 999px;
@@ -96,7 +108,7 @@
     <header id="hdr" class="panel">
       <h1>PlanWalk <span class="accent">3D</span> — Demo</h1>
       <p class="facts">The Newfield by Lennar · 26515 Cascade Sunrise St, Katy, TX · $378,990 · First Floor</p>
-      <p class="fine">Visualization only — not architectural documents.</p>
+      <p class="fine">From Floor Plan to Dream Home · AI-generated conceptual visualization — furniture, finishes and features may vary from actual builder specifications. Not architectural documents.</p>
     </header>
 
     <div id="readout" class="panel">3D house · First floor · furnished</div>
@@ -105,6 +117,17 @@
       <div id="modes" class="panel" role="group" aria-label="View mode">
         <button id="btnOverview" class="active" type="button">Overview</button>
         <button id="btnWalk" type="button">Walk</button>
+      </div>
+      <div id="roombar" class="panel" role="group" aria-label="Jump to room">
+        <button type="button" data-room="Family Room">Family</button>
+        <button type="button" data-room="Kitchen">Kitchen</button>
+        <button type="button" data-room="Dining">Dining</button>
+        <button type="button" data-room="Owner's Suite">Suite</button>
+        <button type="button" data-room="Study">Study</button>
+        <button type="button" data-room="Bedroom 2">Bed 2</button>
+        <button type="button" data-room="Covered Patio">Patio</button>
+        <button id="btnEvening" type="button">🌆 Evening</button>
+        <button id="btnShare" type="button">🔗 Share</button>
       </div>
       <div id="hint">Drag to orbit · Scroll or pinch to zoom</div>
     </div>
@@ -140,6 +163,8 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
   container.appendChild(renderer.domElement);
 
   var scene = new THREE.Scene();
@@ -148,7 +173,8 @@
 
   var camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
 
-  scene.add(new THREE.HemisphereLight(0xfff6e2, 0x77684f, 0.68));
+  var hemi = new THREE.HemisphereLight(0xfff6e2, 0x77684f, 0.68);
+  scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xfff1d6, 0.82);
   sun.position.set(55, 80, 45);
   sun.castShadow = true;
@@ -172,11 +198,11 @@
     return t;
   }
   var woodTex = canvasTex(function (g, s) {
-    g.fillStyle = '#c99e67'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#c8ad89'; g.fillRect(0, 0, s, s);
     var rows = 6;
     for (var i = 0; i < rows; i++) {
       var y = i * s / rows;
-      g.fillStyle = (i % 2) ? '#c2955c' : '#d2a96f';
+      g.fillStyle = (i % 2) ? '#bfa37e' : '#d4bb93';
       g.fillRect(0, y, s, s / rows - 2);
       g.fillStyle = 'rgba(120,80,40,0.35)';
       g.fillRect(0, y + s / rows - 2, s, 2);
@@ -190,13 +216,13 @@
     }
   }, 256, 6, 6);
   var tileTex = canvasTex(function (g, s) {
-    g.fillStyle = '#ddd6c8'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#d8d1c5'; g.fillRect(0, 0, s, s);
     var n = 4, cell = s / n;
     for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
-      g.fillStyle = ((i + j) % 2) ? '#d8d1c1' : '#e3ddd0';
+      g.fillStyle = ((i + j) % 2) ? '#cfc6b6' : '#e2dbce';
       g.fillRect(i * cell + 2, j * cell + 2, cell - 4, cell - 4);
     }
-    g.strokeStyle = '#a89e88'; g.lineWidth = 3;
+    g.strokeStyle = '#b0a58e'; g.lineWidth = 3;
     for (var k = 0; k <= n; k++) {
       g.beginPath(); g.moveTo(k * cell, 0); g.lineTo(k * cell, s); g.stroke();
       g.beginPath(); g.moveTo(0, k * cell); g.lineTo(s, k * cell); g.stroke();
@@ -210,7 +236,7 @@
     return m;
   }
   var MAT = {
-    wall: lam(0xf1ebdd),
+    wall: lam(0xedeae0),
     wallExt: lam(0xe9e1cf),
     wood: new THREE.MeshLambertMaterial({ map: woodTex }),
     tile: new THREE.MeshLambertMaterial({ map: tileTex }),
@@ -219,10 +245,10 @@
     concrete: lam(0xb9b7b0),
     patio: lam(0xcac0aa),
     counter: lam(0x4c4a45),
-    counterTop: lam(0xe8e2d2),
-    cabinet: lam(0x7d6a52),
+    counterTop: lam(0xf4f2ee),
+    cabinet: lam(0xf5f2eb),
     white: lam(0xf7f5ef),
-    fabricSage: lam(0x8fa38b),
+    fabricSage: lam(0x737b60),
     fabricRust: lam(0xbf7a4e),
     fabricBlue: lam(0x7d97ad),
     fabricCream: lam(0xe6dcc4),
@@ -691,6 +717,56 @@
   btnOverview.addEventListener('click', function () { setMode('overview'); });
   btnWalk.addEventListener('click', function () { setMode('walk'); });
 
+  // Room jump chips: drop the visitor inside the room, facing its focal point
+  var JUMPS = {
+    'Family Room':   { x: 0,     z: -4,   yaw: 0 },
+    'Kitchen':       { x: -11.5, z: -6,   yaw: 0 },
+    'Dining':        { x: -17,   z: -14,  yaw: 1.57 },
+    "Owner's Suite": { x: 14.5,  z: -10,  yaw: -0.79 },
+    'Study':         { x: -17,   z: -4,   yaw: 1.57 },
+    'Bedroom 2':     { x: -17,   z: 14,   yaw: 2.21 },
+    'Covered Patio': { x: 2.5,   z: -27,  yaw: 3.14 }
+  };
+  document.querySelectorAll('#roombar [data-room]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var j = JUMPS[b.getAttribute('data-room')];
+      if (!j) return;
+      setMode('walk');
+      walk.x = j.x; walk.z = j.z; walk.yaw = j.yaw; walk.pitch = 0;
+      applyWalk();
+    });
+  });
+
+  // Day / Evening lighting toggle
+  var evening = false;
+  var btnEvening = document.getElementById('btnEvening');
+  btnEvening.addEventListener('click', function () {
+    evening = !evening;
+    if (evening) {
+      sun.intensity = 0.28; sun.color.set(0xffb36b);
+      hemi.intensity = 0.26;
+      scene.background.set(0x2b3a55); scene.fog.color.set(0x2b3a55);
+      btnEvening.textContent = '☀️ Day';
+    } else {
+      sun.intensity = 0.82; sun.color.set(0xfff1d6);
+      hemi.intensity = 0.68;
+      scene.background.set(0xaecfe4); scene.fog.color.set(0xaecfe4);
+      btnEvening.textContent = '🌆 Evening';
+    }
+  });
+
+  // Share tour
+  document.getElementById('btnShare').addEventListener('click', function () {
+    var url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: 'PlanWalk 3D — The Newfield', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        readout.innerHTML = 'Tour link copied — paste it anywhere to share.';
+      }).catch(function () {});
+    }
+  });
+
   // Pointer handling: one unified path for orbit drag, walk look-drag (touch), pointer lock
   var pointers = new Map();
   var pinchDist = 0;
@@ -831,6 +907,7 @@
     </script>
   <style>
     #pw-photo-btn{position:fixed;right:14px;bottom:14px;z-index:9998;background:#c9a227;color:#111;border:none;border-radius:999px;padding:12px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+    #pw-room-btn{position:fixed;left:14px;bottom:14px;z-index:9998;background:#1c2419;color:#f2e7c8;border:1px solid #c9a227;border-radius:999px;padding:12px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none;cursor:pointer}
     #pw-photo-overlay{position:fixed;inset:0;z-index:9999;background:rgba(10,10,12,.97);overflow-y:auto;display:none;padding:18px 14px 40px}
     #pw-photo-overlay.open{display:block}
     #pw-photo-overlay h2{color:#fff;font:700 20px system-ui,sans-serif;margin:6px 2px 2px}
@@ -840,24 +917,46 @@
     #pw-photo-overlay figcaption{color:#eee;font:600 14px system-ui,sans-serif;margin-top:7px}
     #pw-photo-close{position:sticky;top:0;float:right;background:#c9a227;color:#111;border:none;border-radius:999px;padding:9px 16px;font:700 14px system-ui,sans-serif;cursor:pointer;z-index:2}
   </style>
+  <button id="pw-room-btn" type="button">📸 See This Room in Photoreal</button>
   <button id="pw-photo-btn" type="button">📸 Photoreal Preview</button>
   <div id="pw-photo-overlay" role="dialog" aria-label="Photoreal preview">
     <button id="pw-photo-close" type="button">✕ Close</button>
     <h2>Photoreal Preview</h2>
-    <p class="pw-sub">AI visualization generated from this home's floor plan — a preview of the finished, staged home. Not photographs of the built house.</p>
-    <figure><img src="photoreal-exterior.webp" alt="Front exterior"><figcaption>Front Exterior</figcaption></figure>
-    <figure><img src="photoreal-family.webp" alt="Family Room"><figcaption>Family Room · 14' × 22'</figcaption></figure>
-    <figure><img src="photoreal-kitchen.webp" alt="Kitchen"><figcaption>Kitchen · 9' × 19' with island</figcaption></figure>
-    <figure><img src="photoreal-suite.webp" alt="Owner's Suite"><figcaption>Owner's Suite · 14' × 16' + Bath</figcaption></figure>
-    <figure><img src="photoreal-dining.webp" alt="Dining Room"><figcaption>Dining Room · 11' × 13'</figcaption></figure>
-    <figure><img src="photoreal-study.webp" alt="Study"><figcaption>Study · 12' × 12'</figcaption></figure>
-    <figure><img src="photoreal-bedroom2.webp" alt="Bedroom 2"><figcaption>Bedroom 2 · 12' × 12' + Bath 2</figcaption></figure>
+    <p class="pw-sub">AI-generated conceptual visualization. Furniture, finishes and features may vary from actual builder specifications. Not photographs of the built house.</p>
+    <figure id="pw-fig-exterior"><img src="photoreal-exterior.webp" alt="Front exterior"><figcaption>Front Exterior</figcaption></figure>
+    <figure id="pw-fig-family"><img src="photoreal-family.webp" alt="Family Room"><figcaption>Family Room · 14' × 22'</figcaption></figure>
+    <figure id="pw-fig-kitchen"><img src="photoreal-kitchen.webp" alt="Kitchen"><figcaption>Kitchen · 9' × 19' with island</figcaption></figure>
+    <figure id="pw-fig-suite"><img src="photoreal-suite.webp" alt="Owner's Suite"><figcaption>Owner's Suite · 14' × 16'</figcaption></figure>
+    <figure id="pw-fig-bath"><img src="photoreal-bath.webp" alt="Owner's Bathroom"><figcaption>Owner's Bath · built-in soaking tub</figcaption></figure>
+    <figure id="pw-fig-dining"><img src="photoreal-dining.webp" alt="Dining Room"><figcaption>Dining Room · 11' × 13'</figcaption></figure>
+    <figure id="pw-fig-study"><img src="photoreal-study.webp" alt="Study"><figcaption>Study · 12' × 12'</figcaption></figure>
+    <figure id="pw-fig-bedroom2"><img src="photoreal-bedroom2.webp" alt="Bedroom 2"><figcaption>Bedroom 2 · 12' × 12' + Bath 2</figcaption></figure>
+    <figure id="pw-fig-patio"><img src="photoreal-patio.webp" alt="Covered Patio"><figcaption>Covered Patio · 13' × 10'</figcaption></figure>
+    <figure id="pw-fig-foyer"><img src="photoreal-foyer.webp" alt="Foyer"><figcaption>Foyer</figcaption></figure>
   </div>
   <script>
     (function(){
       var o=document.getElementById('pw-photo-overlay');
       document.getElementById('pw-photo-btn').addEventListener('click',function(){o.classList.add('open');});
       document.getElementById('pw-photo-close').addEventListener('click',function(){o.classList.remove('open');});
+      var roomBtn=document.getElementById('pw-room-btn');
+      var readout=document.getElementById('readout');
+      var FIG={'Family Room':'pw-fig-family','Kitchen':'pw-fig-kitchen','Dining':'pw-fig-dining',"Owner's Suite":'pw-fig-suite',"Owner's Bath":'pw-fig-bath','Study':'pw-fig-study','Bedroom 2':'pw-fig-bedroom2','Covered Patio':'pw-fig-patio','Foyer':'pw-fig-foyer'};
+      var curFig=null;
+      roomBtn.addEventListener('click',function(){
+        if(!curFig)return;
+        o.classList.add('open');
+        var f=document.getElementById(curFig);
+        if(f)setTimeout(function(){f.scrollIntoView({block:'start'});},60);
+      });
+      setInterval(function(){
+        var t=readout?readout.textContent:'';
+        var name=null;
+        if(t.indexOf('Now in:')===0){name=t.slice(7).split('·')[0].trim();}
+        curFig=name?FIG[name]:null;
+        if(curFig){roomBtn.textContent='📸 See the '+name+' in Photoreal';roomBtn.style.display='block';}
+        else{roomBtn.style.display='none';}
+      },700);
     })();
   </script>
   </body>
